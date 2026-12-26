@@ -370,8 +370,21 @@ a.tag:hover {
   max-width: 100%;
   height: auto;
   border-radius: 12px;
-  margin: 1.6em auto;
+  margin: 1.6em auto 0.5em;
   border: 1px solid var(--line-soft);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+}
+
+.prose p:has(> em:only-child) {
+  text-align: center;
+  font-size: 13px;
+  color: var(--ink-muted);
+  margin: 0 0 1.6em;
+  line-height: 1.5;
+}
+
+.prose p:has(> em:only-child) em {
+  font-style: normal;
 }
 
 .prose hr {

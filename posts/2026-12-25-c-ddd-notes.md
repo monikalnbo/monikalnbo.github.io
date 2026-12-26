@@ -28,6 +28,10 @@ summary: 完整拆解 c-library-system 的四层结构：如何不写任何自�
 
 这样做最爽的验证瞬间是做 GUI 版的时候：**把 `cli.c` 换成 `gui.c`，`domain.c`、`sqlite_repo.c`、`app.c` 一行代码都没有改**，连哈希值都完全一样。
 
+![系统四层 DDD 架构图](/static/images/c-lib-arch.png)
+
+*图：`c-library-system` 的四层依赖关系——表现层可自由替换，核心三层保持零 UI 耦合。*
+
 ---
 
 ## 二、领域层：把业务规则关在纯函数里
@@ -75,6 +79,10 @@ static void copy_str_safe(char *dst, size_t dst_size, const char *src) {
 - **手写快速排序**（`book_sort_by_popularity`）：按累计借阅次数降序排出热门榜单，直接被 CLI 和 GUI 共同复用。
 - **馆藏统计**（`book_compute_stats`）：一次遍历算出馆藏种数、总册数、可借册数、借出册数与累计借阅人次。
 
+![手写快速排序流程图](/static/images/c-lib-quicksort-flow.png)
+
+*图：领域层手写快速排序（QuickSort）按累计借阅次数降序排出热门图书榜。*
+
 ---
 
 ## 三、基础设施层：SQLite 与 `:memory:` 测试的威力
@@ -87,6 +95,10 @@ static void copy_str_safe(char *dst, size_t dst_size, const char *src) {
 - 跑 `--test` 自测时传 `":memory:"`，几毫秒就在内存里建好三张表，测试完关库即销毁，不留垃圾文件。
 
 同时 `main_cli.c` 还额外保留了一段真实的文件持久化往返测试：写入 `build/test_persistence.db` → `db_close` → 重新 `db_open` → 校验读者登录、可借册数、续借后的 `days_limit == 45` 与 `renewed == true` → 删掉临时库文件。这样可以同时保证内存逻辑和落盘读写都没问题。
+
+![内置自动化自测运行结果](/static/images/c-lib-cli-test.png)
+
+*图：运行 `./build/library.exe --test` 一次跑完领域规则、鉴权、用例与 SQLite 往返自测。*
 
 ---
 
@@ -102,9 +114,47 @@ static void copy_str_safe(char *dst, size_t dst_size, const char *src) {
 
 同样地，删除图书或读者时，会先校验是否存在未归还的在借记录，有则拒绝删除并返回 `LIB_ERR_IN_USE`。表现层只需要把 `LibError` 传给 `lib_error_str(err)`，就能在命令行打印提示或在 Win32 界面里弹窗，两套前端连错误文案都完全一致。
 
+![借阅业务流程图](/static/images/c-lib-borrow-flow.png)
+
+*图：一次借阅用例 `app_borrow_book` 的完整校验与状态流转。*
+
 ---
 
-## 五、聊聊“零自定义 `.h` 头文件”的真实取舍
+## 五、实际运行效果：CLI 版与 Win32 GUI 版
+
+同一套核心代码在两套界面上的实际运行截图如下。
+
+### 1. 控制台版（CLI）
+
+普通读者登录、查看馆藏列表与交互菜单：
+
+![CLI 登录与馆藏列表实拍](/static/images/c-lib-cli-login.png)
+
+*图：Windows PowerShell 下 UTF-8 中文控制台登录与馆藏查看。*
+
+管理员登录后的借书、热门图书排行（快排）与馆藏统计：
+
+![CLI 借书、快排与统计实拍](/static/images/c-lib-cli-ops.png)
+
+*图：管理员执行借书（ID=1）、手写快排热门排行与馆藏借出率统计。*
+
+### 2. Win32 原生图形界面版（GUI）
+
+先弹出原生登录窗口，支持普通读者登录、新用户注册与管理员登录：
+
+![Win32 GUI 登录窗口实拍](/static/images/c-lib-gui-login.png)
+
+*图：纯 `<windows.h>` + `<commctrl.h>` 构建的登录窗口。*
+
+进入主界面后，左侧是支持搜索和快排的热门图书表格（点击某一行自动回填图书 ID），右侧集中放图书管理、读者管理与借还续借区，底部状态栏实时刷新馆藏统计：
+
+![Win32 GUI 主界面实拍](/static/images/c-lib-gui-main.png)
+
+*图：Win32 GUI 管理员主界面，实时展示可借/总计、累计借阅与借出率。*
+
+---
+
+## 六、聊聊“零自定义 `.h` 头文件”的真实取舍
 
 平心而论，这个约束**最适合教学演示、课程设计和 2,000～3,000 行以内的中型 C 项目**。
 
@@ -120,7 +170,7 @@ static void copy_str_safe(char *dst, size_t dst_size, const char *src) {
 
 ---
 
-## 六、构建、CI 与跨平台运行
+## 七、构建、CI 与跨平台运行
 
 为了让仓库开箱即用，开源整理时顺手把构建和 CI 也补齐了：
 
