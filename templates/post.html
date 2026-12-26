@@ -10,7 +10,7 @@
       <span>·</span>
       <span>约 {{ post.read_min }} 分钟阅读</span>
       {% for name, slug in post.tag_pairs %}
-      <a class="tag" href="/tags/{{ slug }}.html">#{{ name }}</a>
+      <a class="tag" href="/tags/{{ slug }}/">#{{ name }}</a>
       {% endfor %}
     </div>
     <h1 class="article-title">{{ post.title }}</h1>

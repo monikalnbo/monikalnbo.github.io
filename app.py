@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import html
 import json
 import re
@@ -20,6 +21,7 @@ CONFIG_PATH = ROOT / "config.json"
 CJK_RE = re.compile(r"[\u4e00-\u9fff]")
 WORD_RE = re.compile(r"[A-Za-z0-9_]+")
 FRONTMATTER_RE = re.compile(r"^---\s*\r?\n(.*?)\r?\n---\s*\r?\n?(.*)$", re.DOTALL)
+SAFE_SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
 app = Flask(__name__, template_folder="templates", static_folder="static", static_url_path="/static")
 
@@ -62,9 +64,28 @@ def safe_url(url: str) -> str:
     return "#"
 
 
+def make_safe_slug(raw: str, prefix: str = "item") -> str:
+    if ".." in raw or "/" in raw or "\\" in raw:
+        raise ValueError(f"Unsafe slug contains path characters: {raw!r}")
+    ascii_part = re.sub(r"[^a-z0-9-]+", "-", raw.strip().lower()).strip("-")
+    ascii_part = re.sub(r"-{2,}", "-", ascii_part)
+    # If non-ASCII characters were dropped, append a short deterministic hash
+    # so distinct non-ASCII labels (e.g. Chinese tags) never collide or lose safety.
+    if not ascii_part:
+        digest = hashlib.sha1(raw.strip().encode("utf-8")).hexdigest()[:8]
+        slug = f"{prefix}-{digest}"
+    elif re.sub(r"[a-z0-9-]", "", raw.strip().lower()):
+        digest = hashlib.sha1(raw.strip().encode("utf-8")).hexdigest()[:6]
+        slug = f"{ascii_part}-{digest}"
+    else:
+        slug = ascii_part
+    if not SAFE_SLUG_RE.fullmatch(slug):
+        raise ValueError(f"Generated invalid slug {slug!r} from {raw!r}")
+    return slug
+
+
 def tag_slug(tag: str) -> str:
-    s = re.sub(r"[^\w\u4e00-\u9fff-]+", "-", tag.strip().lower()).strip("-")
-    return s or "tag"
+    return make_safe_slug(tag, prefix="tag")
 
 
 def _render_inline_plain(text: str) -> str:
@@ -216,13 +237,18 @@ def render_markdown(md: str) -> str:
 
 def load_posts() -> list[dict]:
     posts: list[dict] = []
+    seen_slugs: set[str] = set()
     if not POSTS_DIR.exists():
         return posts
     for md_file in sorted(POSTS_DIR.glob("*.md")):
         meta, body_md = parse_frontmatter(md_file.read_text(encoding="utf-8"))
         if str(meta.get("draft", "")).lower() in ("true", "1", "yes"):
             continue
-        slug = str(meta.get("slug") or md_file.stem)
+        raw_slug = str(meta.get("slug") or md_file.stem)
+        slug = make_safe_slug(raw_slug, prefix="post")
+        if slug in seen_slugs:
+            raise ValueError(f"Duplicate post slug detected: {slug!r} (file: {md_file.name})")
+        seen_slugs.add(slug)
         date_str = str(meta.get("date") or "")
         if not re.match(r"^\d{4}-\d{2}-\d{2}$", date_str):
             m = re.match(r"^(\d{4}-\d{2}-\d{2})", md_file.stem)
@@ -247,7 +273,7 @@ def load_posts() -> list[dict]:
                 "summary": summary,
                 "body_html": render_markdown(body_md),
                 "read_min": estimate_reading_time(body_md),
-                "url": f"/posts/{slug}.html",
+                "url": f"/posts/{slug}/",
             }
         )
     posts.sort(key=lambda p: (p["date"], p["slug"]), reverse=True)
@@ -258,7 +284,11 @@ def collect_tags(posts: list[dict]) -> dict[str, dict]:
     grouped: dict[str, dict] = {}
     for p in posts:
         for name, slug in p["tag_pairs"]:
+            if not SAFE_SLUG_RE.fullmatch(slug):
+                raise ValueError(f"Invalid tag slug: {slug!r}")
             entry = grouped.setdefault(slug, {"name": name, "slug": slug, "posts": []})
+            if entry["name"] != name:
+                raise ValueError(f"Tag slug collision for {slug!r}: {entry['name']!r} vs {name!r}")
             entry["posts"].append(p)
     return grouped
 
@@ -274,8 +304,10 @@ def index() -> str:
     return render_template("index.html", posts=posts, active="home")
 
 
-@app.route("/posts/<slug>.html")
+@app.route("/posts/<slug>/")
 def post_detail(slug: str) -> str:
+    if not SAFE_SLUG_RE.fullmatch(slug):
+        abort(404)
     posts = load_posts()
     for idx, p in enumerate(posts):
         if p["slug"] == slug:
@@ -285,7 +317,7 @@ def post_detail(slug: str) -> str:
     abort(404)
 
 
-@app.route("/archive.html")
+@app.route("/archive/")
 def archive() -> str:
     posts = load_posts()
     by_year: dict[int, list[dict]] = defaultdict(list)
@@ -302,8 +334,10 @@ def tags_index() -> str:
     return render_template("tags.html", tags=ordered, active="tags")
 
 
-@app.route("/tags/<slug>.html")
+@app.route("/tags/<slug>/")
 def tag_detail(slug: str) -> str:
+    if not SAFE_SLUG_RE.fullmatch(slug):
+        abort(404)
     grouped = collect_tags(load_posts())
     entry = grouped.get(slug)
     if not entry:
@@ -311,7 +345,7 @@ def tag_detail(slug: str) -> str:
     return render_template("tag.html", tag=entry, active="tags")
 
 
-@app.route("/about.html")
+@app.route("/about/")
 def about() -> str:
     return render_template("about.html", active="about")
 
@@ -362,7 +396,7 @@ def sitemap() -> Response:
     cfg = load_config()
     site_url = cfg["url"].rstrip("/")
     posts = load_posts()
-    urls = [f"{site_url}/", f"{site_url}/archive.html", f"{site_url}/tags/", f"{site_url}/about.html"]
+    urls = [f"{site_url}/", f"{site_url}/archive/", f"{site_url}/tags/", f"{site_url}/about/"]
     urls.extend(f"{site_url}{p['url']}" for p in posts)
     xml = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'

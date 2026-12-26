@@ -7,7 +7,7 @@
 </section>
 <div class="tag-cloud">
   {% for t in tags %}
-  <a class="tag" href="/tags/{{ t.slug }}.html">#{{ t.name }} · {{ t.posts|length }}</a>
+  <a class="tag" href="/tags/{{ t.slug }}/">#{{ t.name }} · {{ t.posts|length }}</a>
   {% else %}
   <p class="post-summary">暂无标签</p>
   {% endfor %}
