@@ -8,7 +8,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlparse
 
-from app import ROOT, app, collect_tags, load_posts
+from app import DOCX_MIMETYPE, ROOT, app, collect_tags, load_posts
 
 STATIC_DIR = ROOT / "static"
 OUT = (ROOT / "dist").resolve()
@@ -111,12 +111,15 @@ def build() -> None:
 
     for p in posts:
         write_route(client, p["url"], "text/html")
+        write_route(client, p["docx_url"], DOCX_MIMETYPE)
 
     for slug in tags:
         write_route(client, f"/tags/{slug}/", "text/html")
 
     check_internal_links(OUT)
-    print(f"Froze Flask site: {len(posts)} post(s), {len(tags)} tag(s), all links OK -> {OUT.resolve()}")
+    print(
+        f"Froze Flask site: {len(posts)} post(s), {len(posts)} docx, {len(tags)} tag(s), all links OK -> {OUT.resolve()}"
+    )
 
 
 if __name__ == "__main__":

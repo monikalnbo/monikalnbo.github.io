@@ -14,6 +14,10 @@ from pathlib import Path
 
 from flask import Flask, Response, abort, render_template
 
+from docx_export import build_post_docx_bytes
+
+DOCX_MIMETYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
 ROOT = Path(__file__).resolve().parent
 POSTS_DIR = ROOT / "posts"
 CONFIG_PATH = ROOT / "config.json"
@@ -271,9 +275,11 @@ def load_posts() -> list[dict]:
                 "tags": tags,
                 "tag_pairs": [(t, tag_slug(t)) for t in tags],
                 "summary": summary,
+                "body_md": body_md,
                 "body_html": render_markdown(body_md),
                 "read_min": estimate_reading_time(body_md),
                 "url": f"/posts/{slug}/",
+                "docx_url": f"/downloads/{slug}.docx",
             }
         )
     posts.sort(key=lambda p: (p["date"], p["slug"]), reverse=True)
@@ -343,6 +349,22 @@ def tag_detail(slug: str) -> str:
     if not entry:
         abort(404)
     return render_template("tag.html", tag=entry, active="tags")
+
+
+@app.route("/downloads/<slug>.docx")
+def download_post_docx(slug: str) -> Response:
+    if not SAFE_SLUG_RE.fullmatch(slug):
+        abort(404)
+    posts = load_posts()
+    for p in posts:
+        if p["slug"] == slug:
+            data = build_post_docx_bytes(p, load_config(), ROOT)
+            return Response(
+                data,
+                mimetype=DOCX_MIMETYPE,
+                headers={"Content-Disposition": f'attachment; filename="{slug}.docx"'},
+            )
+    abort(404)
 
 
 @app.route("/about/")
