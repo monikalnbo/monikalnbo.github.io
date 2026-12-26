@@ -407,5 +407,20 @@ def sitemap() -> Response:
     return Response(xml, mimetype="application/xml; charset=utf-8")
 
 
+@app.after_request
+def no_cache(resp: Response) -> Response:
+    if app.debug:
+        resp.headers["Cache-Control"] = "no-store, must-revalidate"
+        resp.headers["Pragma"] = "no-cache"
+    return resp
+
+
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=True)
+    app.config.update(
+        TEMPLATES_AUTO_RELOAD=True,
+        SEND_FILE_MAX_AGE_DEFAULT=0,
+    )
+    app.jinja_env.auto_reload = True
+    app.jinja_env.cache = None
+    extra = [str(CONFIG_PATH), str(POSTS_DIR)] if POSTS_DIR.exists() else [str(CONFIG_PATH)]
+    app.run(host="127.0.0.1", port=5000, debug=True, extra_files=extra)
