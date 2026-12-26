@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="{{ cfg.lang }}">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}{{ cfg.title }}{% endblock %}</title>
+  <meta name="description" content="{% block description %}{{ cfg.description }}{% endblock %}" />
+  <link rel="alternate" type="application/rss+xml" title="{{ cfg.title }}" href="/feed.xml" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/">{{ cfg.title }}</a>
+      <nav class="nav" aria-label="主导航">
+        <a href="/"{% if active == 'home' %} class="active"{% endif %}>文章</a>
+        <a href="/archive.html"{% if active == 'archive' %} class="active"{% endif %}>归档</a>
+        <a href="/tags/"{% if active == 'tags' %} class="active"{% endif %}>标签</a>
+        <a href="/about.html"{% if active == 'about' %} class="active"{% endif %}>关于</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="{% block main_class %}container{% endblock %}">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>© {{ year }} {{ cfg.author }}</span>
+      <div class="footer-links">
+        <a href="{{ cfg.github }}">GitHub</a>
+        <a href="/feed.xml">RSS</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

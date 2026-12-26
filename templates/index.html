@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <h1>{{ cfg.title }}</h1>
+  <p>{{ cfg.subtitle }}</p>
+</section>
+
+<section>
+  <p class="section-label">最新文章 · {{ posts|length }} 篇</p>
+  <ul class="post-list">
+    {% for p in posts %}
+    <li class="post-item">
+      <a class="post-link" href="{{ p.url }}">
+        <time class="post-date" datetime="{{ p.date }}">{{ p.date }}</time>
+        <div class="post-body">
+          <h2 class="post-title">{{ p.title }}</h2>
+          {% if p.summary %}<p class="post-summary">{{ p.summary }}</p>{% endif %}
+          {% if p.tag_pairs %}
+          <div class="post-meta-row">
+            {% for name, slug in p.tag_pairs %}<span class="tag">#{{ name }}</span>{% endfor %}
+          </div>
+          {% endif %}
+        </div>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

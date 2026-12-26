@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}关于 — {{ cfg.title }}{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>关于</h1>
+  <p>{{ cfg.description }}</p>
+</section>
+<div class="prose">
+  <p>写代码喜欢简单、轻量、不拖泥带水的东西。这个博客用 <strong>Flask</strong> 驱动，本地直接 <code>python app.py</code> 写文章预览，推到 GitHub 后自动冻结成静态页面发布到 GitHub Pages。</p>
+  <h2>平时在折腾的项目</h2>
+</div>
+<div class="card-grid">
+  <a class="mini-card" href="https://github.com/monikalnbo/galengine">
+    <strong>galengine</strong>
+    <span>Rust + SDL2 通用视觉小说引擎，~1.4 MB</span>
+  </a>
+  <a class="mini-card" href="https://github.com/monikalnbo/awesome-blood">
+    <strong>awesome-blood</strong>
+    <span>Blood 生态索引与配套工具库</span>
+  </a>
+  <a class="mini-card" href="https://github.com/monikalnbo/stratacam">
+    <strong>stratacam</strong>
+    <span>类 PSD 分层视频与虚拟相机引擎</span>
+  </a>
+  <a class="mini-card" href="https://github.com/monikalnbo/c-library-system">
+    <strong>c-library-system</strong>
+    <span>C23 + SQLite，零自定义 .h 头文件</span>
+  </a>
+  <a class="mini-card" href="https://github.com/monikalnbo/table-recon">
+    <strong>table-recon</strong>
+    <span>双表核对工具箱：CLI / Web / MCP</span>
+  </a>
+</div>
+<div class="prose">
+  <p>可以在 <a href="{{ cfg.github }}">GitHub @monikalnbo</a> 找到全部仓库，也可以通过 <a href="/feed.xml">RSS</a> 订阅更新。</p>
+</div>
+{% endblock %}

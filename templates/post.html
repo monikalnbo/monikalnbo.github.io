@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ post.title }} — {{ cfg.title }}{% endblock %}
+{% block description %}{{ post.summary or cfg.description }}{% endblock %}
+{% block main_class %}container narrow{% endblock %}
+{% block content %}
+<article>
+  <header class="article-header">
+    <div class="article-meta">
+      <time datetime="{{ post.date }}">{{ post.date }}</time>
+      <span>·</span>
+      <span>约 {{ post.read_min }} 分钟阅读</span>
+      {% for name, slug in post.tag_pairs %}
+      <a class="tag" href="/tags/{{ slug }}.html">#{{ name }}</a>
+      {% endfor %}
+    </div>
+    <h1 class="article-title">{{ post.title }}</h1>
+    {% if post.summary %}<p class="article-summary">{{ post.summary }}</p>{% endif %}
+  </header>
+
+  <div class="prose">
+    {{ post.body_html|safe }}
+  </div>
+
+  {% if older or newer %}
+  <nav class="post-nav" aria-label="文章导航">
+    {% if older %}
+    <a href="{{ older.url }}"><span class="label">← 上一篇</span><span>{{ older.title }}</span></a>
+    {% endif %}
+    {% if newer %}
+    <a class="next" href="{{ newer.url }}"><span class="label">下一篇 →</span><span>{{ newer.title }}</span></a>
+    {% endif %}
+  </nav>
+  {% endif %}
+</article>
+{% endblock %}

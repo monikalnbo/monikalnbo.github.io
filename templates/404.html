@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}页面不存在 — {{ cfg.title }}{% endblock %}
+{% block main_class %}container narrow{% endblock %}
+{% block content %}
+<section class="hero" style="padding:48px 0;text-align:center;">
+  <h1>404</h1>
+  <p style="margin:0 auto 20px;">这一页不存在或已经被移走。</p>
+  <a href="/" style="color:var(--accent);font-size:15px;">← 返回首页</a>
+</section>
+{% endblock %}

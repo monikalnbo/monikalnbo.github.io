@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}#{{ tag.name }} — {{ cfg.title }}{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>#{{ tag.name }}</h1>
+  <p>共 {{ tag.posts|length }} 篇文章 · <a href="/tags/" style="color:var(--accent);">全部标签</a></p>
+</section>
+<ul class="archive-list">
+  {% for p in tag.posts %}
+  <li><a href="{{ p.url }}"><span>{{ p.title }}</span><span class="date">{{ p.date }}</span></a></li>
+  {% endfor %}
+</ul>
+{% endblock %}

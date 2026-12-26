@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}归档 — {{ cfg.title }}{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>归档</h1>
+  <p>按时间倒序整理的全部文章。</p>
+</section>
+{% for year, yposts in years %}
+<h2 class="archive-year">{{ year }}</h2>
+<ul class="archive-list">
+  {% for p in yposts %}
+  <li><a href="{{ p.url }}"><span>{{ p.title }}</span><span class="date">{{ p.date[5:] }}</span></a></li>
+  {% endfor %}
+</ul>
+{% endfor %}
+{% endblock %}

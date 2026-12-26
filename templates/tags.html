@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}标签 — {{ cfg.title }}{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>标签</h1>
+  <p>按主题浏览。</p>
+</section>
+<div class="tag-cloud">
+  {% for t in tags %}
+  <a class="tag" href="/tags/{{ t.slug }}.html">#{{ t.name }} · {{ t.posts|length }}</a>
+  {% else %}
+  <p class="post-summary">暂无标签</p>
+  {% endfor %}
+</div>
+{% endblock %}
